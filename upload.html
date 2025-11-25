@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Progress Button</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            /* Novas cores para o fundo animado */
+            --bg-dark: #0f172a;
+            --bg-accent: #1e1b4b;
+            
+            --surface: rgba(31, 41, 55, 0.8); /* Translúcido para ver o fundo */
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        body {
+            /* FUNDO DA PÁGINA ANIMADO */
+            background: linear-gradient(-45deg, var(--bg-dark), #1e293b, var(--bg-accent), #000000);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .upload-card {
+            background: var(--surface);
+            backdrop-filter: blur(10px); /* Efeito de vidro (Glassmorphism) */
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            text-align: center;
+            width: 320px;
+            z-index: 10;
+        }
+
+        .upload-icon-large {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            transition: color 0.3s;
+            filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0)); /* Glow preparado */
+        }
+
+        h2 {
+            margin: 0 0 8px 0;
+            font-size: 1.25rem;
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            margin: 0 0 30px 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        /* * ==============================================
+         * BOTÃO COM ANIMAÇÃO "STRIPES"
+         * ==============================================
+         */
+        .progress-btn {
+            position: relative;
+            width: 100%;
+            height: 56px;
+            border: none;
+            background: #374151;
+            border-radius: 12px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); /* Profundidade */
+            
+            --progress-width: 0%; 
+        }
+
+        /* A BARRA DE PROGRESSO COM LISTRAS */
+        .progress-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; bottom: 0;
+            
+            /* Mudamos de ScaleX para Width para não distorcer as listras */
+            width: var(--progress-width); 
+            
+            /* Padrão de Listras (Stripes) */
+            background-image: repeating-linear-gradient(
+                45deg,
+                var(--primary) 0,
+                var(--primary) 10px,
+                var(--primary-dark) 10px,
+                var(--primary-dark) 20px
+            );
+            background-size: 200% 100%; /* Tamanho extra para animar */
+            
+            z-index: 1;
+            transition: width 0.1s linear; /* Movimento suave da largura */
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); /* Glow na barra */
+        }
+
+        /* Animação das listras movendo-se */
+        .progress-btn.uploading::before {
+            animation: moveStripes 1s linear infinite;
+        }
+
+        @keyframes moveStripes {
+            0% { background-position: 0 0; }
+            100% { background-position: 28px 0; } /* Move exatamente um ciclo do padrão */
+        }
+
+        /* Conteúdo do botão */
+        .btn-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            height: 100%;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5); /* Legibilidade sobre as listras */
+        }
+
+        .progress-btn:hover:not(.uploading):not(.completed) {
+            background: #4b5563;
+        }
+
+        /* --- ESTADOS --- */
+
+        .progress-btn.uploading {
+            cursor: wait;
+        }
+        
+        .percentage-text {
+            position: absolute;
+            right: 20px;
+            font-size: 0.8rem;
+            opacity: 0;
+            font-feature-settings: "tnum";
+            font-weight: 700;
+        }
+        
+        .progress-btn.uploading .percentage-text {
+            opacity: 1;
+        }
+
+        /* Sucesso */
+        .progress-btn.completed::before {
+            background: var(--success); /* Remove listras, fica verde sólido */
+            animation: none;
+            transition: background 0.3s ease;
+        }
+
+        .progress-btn.completed {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); /* Glow Verde */
+        }
+
+        /* Classes Utilitárias */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.4s forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="upload-card">
+        <div class="upload-icon-large">
+            <i data-lucide="cloud-upload" width="48" height="48"></i>
+        </div>
+        
+        <h2>Envio de Arquivos</h2>
+        <p>Arraste os ficheiros para a zona de luz.</p>
+
+        <button class="progress-btn" id="uploadBtn">
+            <div class="btn-content">
+                <!-- Estado Inicial -->
+                <span class="state-idle">
+                    <i data-lucide="arrow-up-from-line" class="btn-icon" width="18" style="vertical-align: middle; margin-right: 6px;"></i>
+                    Upload File
+                </span>
+
+                <!-- Estado Uploading -->
+                <span class="state-uploading hidden">
+                    A Processar...
+                </span>
+                <span class="percentage-text hidden">0%</span>
+
+                <!-- Estado Sucesso -->
+                <span class="state-success hidden">
+                    <i data-lucide="check-circle-2" width="20" style="vertical-align: middle; margin-right: 6px;"></i>
+                    Concluído!
+                </span>
+            </div>
+        </button>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const btn = document.getElementById('uploadBtn');
+        const iconLarge = document.querySelector('.upload-icon-large');
+        
+        const stateIdle = document.querySelector('.state-idle');
+        const stateUploading = document.querySelector('.state-uploading');
+        const stateSuccess = document.querySelector('.state-success');
+        const percentageText = document.querySelector('.percentage-text');
+
+        btn.addEventListener('click', startUpload);
+
+        function startUpload() {
+            if (btn.classList.contains('uploading') || btn.classList.contains('completed')) return;
+
+            // 1. Iniciar Estado
+            btn.classList.add('uploading');
+            stateIdle.classList.add('hidden');
+            stateUploading.classList.remove('hidden');
+            stateUploading.classList.add('fade-in');
+            percentageText.classList.remove('hidden');
+            
+            iconLarge.style.color = 'var(--primary)';
+            // Adiciona um brilho (Glow) ao ícone grande
+            iconLarge.style.filter = 'drop-shadow(0 0 15px rgba(99, 102, 241, 0.6))';
+
+            let progress = 0;
+            
+            const interval = setInterval(() => {
+                // Velocidade ligeiramente mais rápida para ver a animação
+                const increment = Math.random() * 4 + 1; 
+                progress += increment;
+
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    finishUpload();
+                }
+
+                updateProgress(progress);
+
+            }, 50);
+        }
+
+        function updateProgress(value) {
+            // Agora passamos a porcentagem string para funcionar com 'width'
+            btn.style.setProperty('--progress-width', Math.floor(value) + '%');
+            percentageText.textContent = Math.floor(value) + '%';
+        }
+
+        function finishUpload() {
+            setTimeout(() => {
+                btn.classList.remove('uploading');
+                btn.classList.add('completed');
+                
+                stateUploading.classList.add('hidden');
+                percentageText.classList.add('hidden');
+                
+                stateSuccess.classList.remove('hidden');
+                stateSuccess.classList.add('fade-in');
+
+                iconLarge.style.color = 'var(--success)';
+                iconLarge.style.filter = 'drop-shadow(0 0 15px rgba(16, 185, 129, 0.6))';
+                iconLarge.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>';
+
+                setTimeout(resetBtn, 4000);
+            }, 300);
+        }
+
+        function resetBtn() {
+            btn.classList.remove('completed');
+            btn.style.setProperty('--progress-width', '0%');
+            
+            stateSuccess.classList.add('hidden');
+            stateIdle.classList.remove('hidden');
+            stateIdle.classList.add('fade-in');
+            
+            iconLarge.style.color = 'var(--text-muted)';
+            iconLarge.style.filter = 'none';
+            iconLarge.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-upload"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>';
+        }
+    </script>
+</body>
+</html>
